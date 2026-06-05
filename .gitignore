@@ -1,0 +1,4 @@
+.vagrant/
+node5_extra_disk
+*.vdi
+*.vmdk

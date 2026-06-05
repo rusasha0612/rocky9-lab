@@ -1,0 +1,34 @@
+---
+- name: Setup LVM and Storage for Database
+  hosts: database
+  become: yes
+
+  tasks:
+    - name: 1. Create Volume Group (data_vg) on /dev/sdb
+      lvg:
+        vg: data_vg
+        pvs: /dev/sdb
+
+    - name: 2. Create Logical Volume (db_lv) using 100 percent of VG
+      lvol:
+        vg: data_vg
+        lv: db_lv
+        size: "100%FREE"
+
+    - name: 3. Format the Logical Volume with XFS
+      filesystem:
+        fstype: xfs
+        dev: /dev/data_vg/db_lv
+
+    - name: 4. Create MySQL data directory
+      file:
+        path: /var/lib/mysql
+        state: directory
+        mode: "0755"
+
+    - name: 5. Mount LV to /var/lib/mysql and update fstab
+      mount:
+        path: /var/lib/mysql
+        src: /dev/data_vg/db_lv
+        fstype: xfs
+        state: mounted
