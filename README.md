@@ -3,19 +3,32 @@
 ![OS](https://img.shields.io/badge/OS-Rocky_Linux_9-green)
 ![Automation](https://img.shields.io/badge/Automation-Ansible-blue)
 ![Virtualization](https://img.shields.io/badge/Virtualization-Vagrant_%7C_VirtualBox-orange)
-![Status](https://img.shields.io/badge/Status-Active_Development-success)
 
-## 📖 Overview
+## 📖 1. Overview (Abstract)
 
-This repository contains an Infrastructure as Code (IaC) project designed to automatically provision, configure, and manage a secure, enterprise-grade 3-Tier Web Architecture. 
+This repository serves as an Infrastructure as Code (IaC) laboratory. The primary objective is to automatically provision, configure, and manage a secure, enterprise-grade 3-Tier Web Architecture from scratch using Vagrant and Ansible. 
 
-Built from scratch using Vagrant and Ansible, this lab simulates a real-world production environment, demonstrating network isolation, load balancing, automated database provisioning, and secure storage management.
+Rather than just deploying services, this lab heavily focuses on the **"Why"** behind the architecture—addressing resource management, subnet isolation, dynamic storage scaling, and sustainable operational logging.
 
 ---
 
-## 🏗️ Architecture Design
+## 🖥️ 2. Node Specifications (The Actors)
 
-The infrastructure consists of 5 headless Rocky Linux 9 nodes operating within an isolated private network (`192.168.56.0/24`).
+Before diving into the architecture, these are the 5 instances that make up our environment. All nodes run on Rocky Linux 9 and operate within an isolated private network (`192.168.56.0/24`).
+
+| Node Name | IP Address | Role | Key Technologies |
+| :--- | :--- | :--- | :--- |
+| **Node 1** | `192.168.56.10` | Control Center | Ansible Controller, Logrotate |
+| **Node 2** | `192.168.56.11` | Load Balancer | HAProxy (Entry Point) |
+| **Node 3** | `192.168.56.12` | Web Server 01 | Apache (httpd), MariaDB Client |
+| **Node 4** | `192.168.56.13` | Web Server 02 | Apache (httpd), MariaDB Client |
+| **Node 5** | `192.168.56.14` | Database Core | MariaDB, LVM, Firewalld |
+
+---
+
+## 🏗️ 3. Architecture Design (The Blueprint)
+
+How do these nodes interact? We utilize a standard 3-Tier approach to decouple traffic handling, application logic, and data storage.
 
 ```mermaid
 graph TD
@@ -26,36 +39,33 @@ graph TD
 
     %% Load Balancing Layer
     subgraph Entry
-        Node2[Node 2: HAProxy Load Balancer]
+        Node2[Node 2: HAProxy]
     end
 
     %% Application Layer
     subgraph Application
-        Node3[Node 3: Apache Web Server]
-        Node4[Node 4: Apache Web Server]
+        Node3[Node 3: Web Server 01]
+        Node4[Node 4: Web Server 02]
     end
 
     %% Database Layer
     subgraph Database
-        Node5[Node 5: MariaDB & LVM Storage]
+        Node5[Node 5: MariaDB & LVM]
     end
 
-    %% Management Connections (SSH)
-    Node1 -.->|SSH / Config| Node2
-    Node1 -.->|SSH / Config| Node3
-    Node1 -.->|SSH / Config| Node4
-    Node1 -.->|SSH / Config| Node5
+    %% SSH Management Path
+    Node1 -.->|SSH Configuration| Node2
+    Node1 -.->|SSH Configuration| Node3
+    Node1 -.->|SSH Configuration| Node4
+    Node1 -.->|SSH Configuration| Node5
 
-    %% User Traffic Flow
-    Client((User Traffic)) -->|HTTP Port 80| Node2
-    Node2 -->|Round Robin| Node3
-    Node2 -->|Round Robin| Node4
+    %% Traffic Path
+    Client((External Traffic)) -->|HTTP 80| Node2
+    Node2 -->|Load Balancing| Node3
+    Node2 -->|Load Balancing| Node4
+    Node3 -->|SQL 3306| Node5
+    Node4 -->|SQL 3306| Node5
 
-    %% Database Queries
-    Node3 -->|Port 3306| Node5
-    Node4 -->|Port 3306| Node5
-
-    %% Styling
-    style Node1 fill:#f9f,stroke:#333,stroke-width:2px
-    style Node2 fill:#bbf,stroke:#333,stroke-width:2px
-    style Node5 fill:#fbb,stroke:#333,stroke-width:2px
+    style Node1 fill:#f9f,stroke:#333
+    style Node2 fill:#bbf,stroke:#333
+    style Node5 fill:#fbb,stroke:#333
